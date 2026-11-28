@@ -30,17 +30,27 @@ However, silicon isolation cannot protect a workload if **tampered, poisoned, or
 
 ---
 
-## Threat Model Fit
+## Threat Model Fit: Four-Layer Sovereign AI Zero-Trust Architecture
 
-> For an in-depth breakdown of the four cryptographic defense layers, hardware attestation, and the multi-tenant GPU threat model, read the engineering architecture post:  
-> 📖 [**Zero-Trust Silicon to VRAM: Securing Multi-Tenant Sovereign AI Factories**](https://abhrankan.duckdns.org/writing/zero-trust-silicon-to-vram/).
+`stverify` operates as the **Layer 4 artifact integrity gate** in the end-to-end defense-in-depth model detailed in:  
+📖 [**Zero-Trust Silicon to VRAM: Securing Multi-Tenant Sovereign AI Factories**](https://abhrankan.duckdns.org/writing/zero-trust-silicon-to-vram/)
 
-| Layer | Security Control |
-| :--- | :--- |
-| **Silicon & Boot** | NVIDIA GPU Hardware Root of Trust + SPDM Remote Attestation |
-| **Memory & Interconnect** | CPU-to-GPU TEE Boundary + 5th-Gen NVLink Line-Rate Encryption |
-| **Fabric** | Quantum InfiniBand Hardware Partition Keys (PKeys) |
-| **Model Weights & Shards** | `stverify` |
+```
++----------------------------------------------------------------------------------------------------+
+|                               FOX HACKERZ ZERO-TRUST SOVEREIGN AI STACK                            |
++----------------------------------------------------------------------------------------------------+
+|  Layer 4: Artifact Gate  | stverify     | Model weight (.safetensors) parallel Ed25519 signer/gate|
+|  Layer 3: Fabric Guard   | enclave-xdp  | eBPF/XDP driver-level RoCEv2 (UDP/4791) & CIDR monitor   |
+|  Layer 1/2: Attestation  | spdm-attest  | PCIe SPDM 1.2/1.3 quote, DICE cert chain & PCR baseline  |
++----------------------------------------------------------------------------------------------------+
+```
+
+| Layer | Security Control | Open-Source Tool / Primitive |
+| :--- | :--- | :--- |
+| **Layer 1: Silicon RoT & Boot** | Hardware Device Identity + SPDM Remote Attestation | [`spdm-attest`](https://github.com/foxhackerzdevs/spdm-attest) *(PCIe SPDM 1.2/1.3 Quote & DICE Validator)* |
+| **Layer 2: Memory & Interconnect** | CPU-to-GPU TEE Boundary + 5th-Gen NVLink Line-Rate Encryption | Silicon TEE (AMD SEV-SNP / Intel TDX) + Inline Cryptographic Engines |
+| **Layer 3: Network & Fabric** | RoCEv2 BTH Inspection & In-Kernel CIDR Enforcement | [`enclave-xdp`](https://github.com/foxhackerzdevs/enclave-xdp) *(XDP Driver Hook + RoCEv2 Anomaly Monitor)* |
+| **Layer 4: Artifact Integrity** | Pre-Load SafeTensors Cryptographic Verification | **`stverify`** *(Parallel Ed25519 Multi-Shard Gate)* |
 
 ---
 
