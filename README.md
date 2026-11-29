@@ -39,7 +39,7 @@ However, silicon isolation cannot protect a workload if **tampered, poisoned, or
 +----------------------------------------------------------------------------------------------------+
 |                               FOX HACKERZ ZERO-TRUST SOVEREIGN AI STACK                            |
 +----------------------------------------------------------------------------------------------------+
-|  Layer 4: Artifact Gate  | stverify     | Model weight (.safetensors) parallel Ed25519 signer/gate|
+|  Layer 4: Artifact Gate  | stverify     | Model weight (.safetensors) parallel Ed25519 signer/gate |
 |  Layer 3: Fabric Guard   | enclave-xdp  | eBPF/XDP driver-level RoCEv2 (UDP/4791) & CIDR monitor   |
 |  Layer 1/2: Attestation  | spdm-attest  | PCIe SPDM 1.2/1.3 quote, DICE cert chain & PCR baseline  |
 +----------------------------------------------------------------------------------------------------+
@@ -256,6 +256,24 @@ spec:
       configMap:
         name: stverify-release-pubkey
 ```
+
+---
+
+## Benchmarks
+
+`stverify` includes a [`criterion`](https://crates.io/crates/criterion) benchmark suite in [`benches/stverify_bench.rs`](./benches/stverify_bench.rs) measuring single-shard streaming throughput, Rayon parallel multi-shard verification, and Ed25519 signature overhead:
+
+```bash
+cargo bench
+```
+
+Sample results (AMD Ryzen 3 7330U, Windows x86_64):
+
+| Benchmark | Workload | Mean Time | Throughput |
+| :--- | :--- | :---: | :---: |
+| `hash_safetensors_32MiB` | Single 32 MiB shard (64 KB streaming) | `75.05 ms` | `426.39 MiB/s` |
+| `verify_dir_8x8MiB_rayon` | 8 × 8 MiB shards (64 MiB parallel + Ed25519) | `31.33 ms` | **`2.00 GiB/s`** |
+| `verify_single_4KiB_ed25519` | 4 KiB shard (framing + Ed25519 verify) | `831.2 µs` | — |
 
 ---
 
