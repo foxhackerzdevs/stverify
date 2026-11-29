@@ -6,6 +6,7 @@ WORKDIR /usr/src/stverify
 
 COPY Cargo.toml Cargo.lock* ./
 COPY src ./src
+COPY benches ./benches
 
 RUN cargo build --release && \
     strip target/release/stverify
